@@ -751,7 +751,7 @@ async function handleLogin(req, res) {
     const loginName = String(body.loginName || '').trim();
     const password = String(body.password || '');
     if (!/^\d{6,20}$/.test(loginName)) {
-        return sendJson(res, 200, { ok: false, error: '请输入正确的家长手机号' });
+        return sendJson(res, 200, { ok: false, error: '请输入正确的手机号' });
     }
     if (!password || password.length > 64) {
         return sendJson(res, 200, { ok: false, error: '请输入密码' });

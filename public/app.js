@@ -559,7 +559,7 @@ async function handleLogin(event) {
     error.classList.add('hidden');
 
     if (!/^\d{6,20}$/.test(loginName)) {
-        error.textContent = '请输入正确的家长手机号';
+        error.textContent = '请输入正确的手机号';
         error.classList.remove('hidden');
         return;
     }
@@ -1320,6 +1320,52 @@ function renderTrendTab() {
     `;
 }
 
+function niceAxisStep(range, targetTicks = 3) {
+    const raw = Math.max(range, 0.0001) / Math.max(1, targetTicks);
+    const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    const norm = raw / mag;
+    const step = norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 2.5 ? 2.5 : norm <= 5 ? 5 : 10;
+    return step * mag;
+}
+
+function scoreAxisBounds(percents) {
+    const values = percents.filter(value => value !== null && Number.isFinite(value));
+    if (!values.length) return { min: 0, max: 100, ticks: [0, 50, 100], focused: false };
+    const lo = Math.min(...values);
+    const hi = Math.max(...values);
+    const span = hi - lo;
+    if (span >= 24) return { min: 0, max: 100, ticks: [0, 50, 100], focused: false };
+    const pad = Math.max(1, span * 0.35);
+    let min = Math.max(0, Math.floor(lo - pad));
+    let max = Math.min(100, Math.ceil(hi + pad));
+    const minRange = 4;
+    if (max - min < minRange) {
+        const grow = Math.ceil((minRange - (max - min)) / 2);
+        min = Math.max(0, min - grow);
+        max = Math.min(100, max + grow);
+        if (max - min < minRange) {
+            if (max === 100) min = Math.max(0, 100 - minRange);
+            else if (min === 0) max = Math.min(100, minRange);
+        }
+    }
+    const step = niceAxisStep(max - min, 3);
+    const ticks = [];
+    for (let tick = Math.ceil(min / step - 1e-9) * step; tick <= max + 1e-9; tick += step) {
+        ticks.push(Math.round(tick * 100) / 100);
+    }
+    if (!ticks.length) ticks.push(min, max);
+    return { min, max, ticks, focused: true };
+}
+
+function scoreTrendXLabel(point, baseLabel, duplicate) {
+    if (!duplicate) return baseLabel;
+    const match = String(point.examTimeStr || '').match(/(\d{1,2})月(\d{1,2})日/);
+    if (!match) return baseLabel;
+    const date = `${match[1].padStart(2, '0')}-${match[2].padStart(2, '0')}`;
+    const trimmed = baseLabel.replace(/^\d{2}-\d{2}[上下]?/, '').replace(/^[-–—\s]+/, '');
+    return `${trimmed || baseLabel} ${date}`;
+}
+
 function renderScoreTrendChart(items) {
     const points = items.map(item => {
         const score = num(item.value);
@@ -1328,6 +1374,7 @@ function renderScoreTrendChart(items) {
         return {
             examId: String(item.examId || ''),
             name: item.name || item.examId || '考试',
+            examTimeStr: item.examTimeStr || '',
             score,
             full,
             percent,
@@ -1335,72 +1382,90 @@ function renderScoreTrendChart(items) {
         };
     });
     if (!points.length) return '';
-    const W = 720;
-    const H = 250;
-    const padL = 46;
-    const padR = 18;
-    const padT = 28;
-    const padB = 74;
-    const plotW = W - padL - padR;
-    const plotH = H - padT - padB;
-    const x = index => points.length === 1 ? padL + plotW / 2 : padL + (index * plotW / (points.length - 1));
-    const y = percent => padT + ((100 - clamp(percent, 0, 100)) / 100) * plotH;
+    const axis = scoreAxisBounds(points.map(point => point.percent));
+    const baseLabels = points.map(point => shortExamLabel(point.name));
+    const labelCounts = new Map();
+    baseLabels.forEach(label => labelCounts.set(label, (labelCounts.get(label) || 0) + 1));
+    const xLabels = points.map((point, index) => scoreTrendXLabel(point, baseLabels[index], labelCounts.get(baseLabels[index]) > 1));
 
-    let svg = '';
-    for (const tick of [0, 50, 100]) {
-        const ty = y(tick);
-        svg += `<line x1="${padL}" y1="${ty}" x2="${W - padR}" y2="${ty}" stroke="#e7eaf3" stroke-width="1" stroke-dasharray="${tick === 0 ? '0' : '4 5'}"/>`;
-        svg += `<text x="${padL - 9}" y="${ty + 3}" text-anchor="end" font-size="9.5" fill="#667085">${tick}%</text>`;
-    }
+    const svgFor = compact => {
+        const W = compact ? 260 : 720;
+        const H = compact ? 214 : 250;
+        const padL = compact ? 48 : 62;
+        const padR = compact ? 11 : 18;
+        const padT = compact ? 22 : 26;
+        const padB = compact ? 74 : 72;
+        const plotW = W - padL - padR;
+        const plotH = H - padT - padB;
+        const baseY = padT + plotH;
+        const x = index => points.length === 1 ? padL + plotW / 2 : padL + (index * plotW / (points.length - 1));
+        const y = percent => padT + ((axis.max - clamp(percent, axis.min, axis.max)) / (axis.max - axis.min)) * plotH;
+        const gradientId = compact ? 'scoreTrendFillCompact' : 'scoreTrendFillDesktop';
+        let svg = `<defs><linearGradient id="${gradientId}" x1="0" y1="0" x2="0" y2="1">`
+            + '<stop offset="0%" stop-color="#4f5bd5" stop-opacity="0.20"/>'
+            + '<stop offset="100%" stop-color="#4f5bd5" stop-opacity="0.01"/>'
+            + '</linearGradient></defs>';
 
-    let path = '';
-    let started = false;
-    points.forEach((point, index) => {
-        if (point.percent === null) {
-            started = false;
-            return;
+        axis.ticks.forEach((tick, tickIndex) => {
+            const ty = y(tick);
+            svg += `<line x1="${padL}" y1="${ty.toFixed(1)}" x2="${W - padR}" y2="${ty.toFixed(1)}" stroke="#e7eaf3" stroke-width="1" stroke-dasharray="${tickIndex === 0 ? '0' : '4 5'}"/>`;
+            svg += `<text x="${padL - 7}" y="${(ty + 3).toFixed(1)}" text-anchor="end" font-size="9.5" fill="#667085">${fmt(tick, 1)}%</text>`;
+        });
+
+        const valid = points.map((point, index) => ({ point, index })).filter(item => item.point.percent !== null);
+        if (valid.length) {
+            const coords = valid.map(({ point, index }) => `${x(index).toFixed(1)},${y(point.percent).toFixed(1)}`);
+            const linePath = coords.map((coord, index) => `${index ? 'L' : 'M'}${coord}`).join(' ');
+            if (valid.length > 1) {
+                const areaPath = `M${coords[0]} ${coords.slice(1).map(coord => `L${coord}`).join(' ')} `
+                    + `L${x(valid[valid.length - 1].index).toFixed(1)},${baseY.toFixed(1)} `
+                    + `L${x(valid[0].index).toFixed(1)},${baseY.toFixed(1)} Z`;
+                svg += `<path d="${areaPath}" fill="url(#${gradientId})"/>`;
+            }
+            svg += `<path class="score-trend-line" d="${linePath}" fill="none" stroke="#4f5bd5" stroke-width="${compact ? 2.2 : 2.4}" stroke-linecap="round" stroke-linejoin="round"/>`;
         }
-        path += `${started ? 'L' : 'M'}${x(index).toFixed(1)},${y(point.percent).toFixed(1)} `;
-        started = true;
-    });
-    if (path) {
-        svg += `<path d="${path}" fill="none" stroke="#4f5bd5" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`;
-    }
 
-    points.forEach((point, index) => {
-        if (point.percent === null) return;
-        const cx = x(index);
-        const cy = y(point.percent);
-        const tip = `${point.name}：${fmt(point.score, 1)}/${fmt(point.full, 0)}（得分率 ${pct(point.percent)}）`;
-        const labelY = cy < padT + 16 ? cy + 17 : cy - 10;
-        const showLabel = points.length <= 6 || index === points.length - 1;
-        svg += `<g class="chart-point ${point.active ? 'active' : ''}" data-chart-tip="${esc(tip)}" tabindex="0" role="button" aria-label="${esc(tip)}">`;
-        svg += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="13" fill="transparent"/>`;
-        svg += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${point.active ? 5 : 4}" fill="#fff" stroke="#4f5bd5" stroke-width="2.2"/>`;
-        if (point.active) {
-            svg += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="9" fill="none" stroke="#4f5bd5" stroke-opacity="0.25" stroke-width="4"/>`;
-        }
-        if (showLabel) {
-            svg += `<text x="${cx.toFixed(1)}" y="${labelY.toFixed(1)}" text-anchor="middle" font-size="9.5" fill="#3c4660" pointer-events="none">${fmt(point.score, 1)}</text>`;
-        }
-        svg += `<title>${esc(tip)}</title></g>`;
-    });
+        points.forEach((point, index) => {
+            if (point.percent === null) return;
+            const cx = x(index);
+            const cy = y(point.percent);
+            const tip = `${point.name}：${fmt(point.score, 1)}/${fmt(point.full, 0)}（得分率 ${pct(point.percent)}）`;
+            const showLabel = points.length <= 6 || index === points.length - 1;
+            const labelY = Math.max(compact ? 11 : 12, cy - (compact ? 13 : 14));
+            svg += `<g class="chart-point ${point.active ? 'active' : ''}" data-chart-tip="${esc(tip)}" tabindex="0" role="button" aria-label="${esc(tip)}">`;
+            svg += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${compact ? 11 : 13}" fill="transparent"/>`;
+            svg += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${point.active ? 4.6 : 3.8}" fill="#fff" stroke="#4f5bd5" stroke-width="2.2"/>`;
+            if (point.active) {
+                svg += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${compact ? 8 : 9}" fill="none" stroke="#4f5bd5" stroke-opacity="0.25" stroke-width="4"/>`;
+            }
+            if (showLabel) {
+                svg += `<text x="${cx.toFixed(1)}" y="${labelY.toFixed(1)}" text-anchor="middle" font-size="${compact ? 10.5 : 9.5}" font-weight="600" fill="#3c4660" stroke="#fcfcff" stroke-width="3" stroke-linejoin="round" paint-order="stroke" pointer-events="none">${fmt(point.score, 1)}</text>`;
+            }
+            svg += `<title>${esc(tip)}</title></g>`;
+        });
 
-    points.forEach((point, index) => {
-        const tx = x(index);
-        const ty = H - padB + 16;
-        svg += `<text x="${tx.toFixed(1)}" y="${ty}" transform="rotate(-40 ${tx.toFixed(1)} ${ty})" text-anchor="end" font-size="9.5" fill="#667085"><title>${esc(point.name)}</title>${esc(shortExamLabel(point.name))}</text>`;
-    });
+        const rotate = compact ? -50 : -40;
+        const labelTy = baseY + (compact ? 15 : 16);
+        points.forEach((point, index) => {
+            const tx = x(index);
+            svg += `<text x="${tx.toFixed(1)}" y="${labelTy.toFixed(1)}" transform="rotate(${rotate} ${tx.toFixed(1)} ${labelTy.toFixed(1)})" text-anchor="end" font-size="9.5" fill="#667085"><title>${esc(point.name)}${point.examTimeStr ? `（${esc(point.examTimeStr)}）` : ''}</title>${esc(xLabels[index])}</text>`;
+        });
 
+        return `<svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="总分走势">${svg}</svg>`;
+    };
+
+    const axisText = axis.focused
+        ? `纵轴聚焦 ${fmt(axis.min, 1)}%–${fmt(axis.max, 1)}%，不同考试满分可能不同`
+        : '不同考试满分可能不同';
+    const initialReadout = `纵轴为得分率 ${fmt(axis.min, 1)}%–${fmt(axis.max, 1)}% · 点击数据点查看考试总分`;
     return `
         <section class="section">
-            <div class="section-head"><div><h2>总分走势</h2><p class="sub">最近 ${points.length} 次考试，按得分率绘制，点标签为总分</p></div></div>
+            <div class="section-head"><div><h2>总分走势</h2><p class="sub">最近 ${points.length} 次考试，按得分率绘制折线，点标签为总分</p></div></div>
             <div class="chart-card">
-                <h3>总分与得分率<span>不同考试满分可能不同</span></h3>
-                <div class="chart-scroll">
-                    <svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="总分走势">${svg}</svg>
-                </div>
-                <div class="chart-readout" aria-live="polite">点击数据点查看考试总分</div>
+                <h3>总分与得分率<span>${esc(axisText)}</span></h3>
+                <div class="chart-scroll chart-fit score-trend-desktop">${svgFor(false)}</div>
+                <div class="chart-scroll chart-fit score-trend-compact">${svgFor(true)}</div>
+                <div class="chart-readout" aria-live="polite">${esc(initialReadout)}</div>
             </div>
         </section>
     `;

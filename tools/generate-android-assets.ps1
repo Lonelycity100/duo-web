@@ -1,4 +1,4 @@
-# 生成 Android 图标与启动图（多分宝学情）
+# 生成 Android 图标与启动图（多分宝破解）
 # 仅在需要重新生成图片资源时运行：pwsh tools/generate-android-assets.ps1
 param(
     [string]$ProjectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
@@ -143,7 +143,7 @@ function New-SplashImage([int]$w, [int]$h) {
     $glyph.Dispose()
 
     $titlePath = New-Object System.Drawing.Drawing2D.GraphicsPath
-    Add-CenteredGlyph $titlePath '多分宝学情' $cx ([single]($cy + $side * 0.5 + $min * 0.1)) ([single]($min * 0.066))
+    Add-CenteredGlyph $titlePath '多分宝破解' $cx ([single]($cy + $side * 0.5 + $min * 0.1)) ([single]($min * 0.066))
     $g.FillPath([System.Drawing.Brushes]::White, $titlePath)
     $titlePath.Dispose()
 

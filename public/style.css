@@ -1244,6 +1244,14 @@ a {
     -webkit-overflow-scrolling: touch;
 }
 
+.chart-scroll.chart-fit {
+    overflow: visible;
+}
+
+.score-trend-compact {
+    display: none;
+}
+
 .chart-readout {
     display: block;
     min-height: 18px;
@@ -2419,8 +2427,21 @@ a {
         font-size: 11px;
     }
 
-    .chart-svg {
+    .chart-scroll:not(.chart-fit) .chart-svg {
         min-width: 560px;
+    }
+
+    .score-trend-desktop {
+        display: none;
+    }
+
+    .score-trend-compact {
+        display: block;
+    }
+
+    .score-trend-compact .chart-svg {
+        max-width: 360px;
+        margin: 0 auto;
     }
 
     .chart-card {

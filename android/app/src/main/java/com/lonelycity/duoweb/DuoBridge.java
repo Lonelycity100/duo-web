@@ -17,11 +17,11 @@ import java.nio.charset.StandardCharsets;
 
 /**
  * 暴露给看板页面的原生桥：window.DuoAndroid.saveJson(filename, text)
- * Android 10+ 直接写入“下载/多分宝学情”；旧系统或失败时回退到系统分享面板。
+ * Android 10+ 直接写入“下载/多分宝破解”；旧系统或失败时回退到系统分享面板。
  */
 public class DuoBridge {
 
-    private static final String EXPORT_FOLDER = "多分宝学情";
+    private static final String EXPORT_FOLDER = "多分宝破解";
 
     private final MainActivity activity;
 
