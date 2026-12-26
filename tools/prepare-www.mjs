@@ -13,6 +13,7 @@ fs.mkdirSync(outPublic, { recursive: true });
 
 // Capacitor WebView 启动引导页
 fs.copyFileSync(path.join(root, 'app-src', 'index.html'), path.join(outDir, 'index.html'));
+fs.copyFileSync(path.join(root, 'public', 'brand-icon.png'), path.join(outDir, 'brand-icon.png'));
 await build({
     entryPoints: [path.join(root, 'app-src', 'bootstrap.js')],
     bundle: true,

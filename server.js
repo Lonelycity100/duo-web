@@ -1084,7 +1084,7 @@ async function handleImage(req, res, url) {
 
 /* ---------------- 静态文件 ---------------- */
 
-const STATIC_FILES = new Set(['/index.html', '/style.css', '/app.js', '/qrcode.js', '/favicon.svg']);
+const STATIC_FILES = new Set(['/index.html', '/style.css', '/app.js', '/qrcode.js', '/brand-icon.png']);
 
 function serveStatic(req, res, pathname) {
     const name = pathname === '/' ? '/index.html' : pathname;

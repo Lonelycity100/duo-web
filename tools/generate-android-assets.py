@@ -4,7 +4,8 @@
 用法：python tools/generate-android-assets.py
 依赖：Python 3.9+、Pillow、numpy；启动图中的中文使用 Windows 自带的微软雅黑字体。
 图标源文件：tools/icon-source.jpg（正方形，蓝底金色「多」+ 上升箭头 + 柱状图）。
-生成结果直接写入 android/app/src/main/res/，已随仓库提交，云端构建 APK 时无需运行本脚本。
+生成结果直接写入 android/app/src/main/res/ 与 public/brand-icon.png（应用内图标/favicon），
+已随仓库提交，云端构建 APK 时无需运行本脚本。
 """
 from __future__ import annotations
 
@@ -17,7 +18,9 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
 RES_DIR = ROOT / "android" / "app" / "src" / "main" / "res"
+PUBLIC_DIR = ROOT / "public"
 SOURCE = ROOT / "tools" / "icon-source.jpg"
+WEB_ICON_SIZE = 256
 
 # 源图中圆角矩形图标的圆角半径（按 1254px 画布测量：260 / 1254）
 CORNER_RATIO = 260.0 / 1254.0
@@ -258,6 +261,10 @@ def main() -> int:
         save_png(make_legacy_icon(src, icon_size, True), target_dir / "ic_launcher_round.png")
         save_png(make_foreground_icon(src, foreground_size), target_dir / "ic_launcher_foreground.png")
         print(f"icon {directory}: {icon_size}px / foreground {foreground_size}px")
+
+    # 应用内图标（顶栏 Logo、启动引导页、favicon）
+    save_png(make_legacy_icon(src, WEB_ICON_SIZE, False), PUBLIC_DIR / "brand-icon.png")
+    print(f"web brand-icon.png: {WEB_ICON_SIZE}px")
 
     badge = splash_badge(src)
     splash_files = sorted(RES_DIR.rglob("splash.png"))
