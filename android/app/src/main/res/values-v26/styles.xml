@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- API 26+ 支持浅色导航栏，使用与页面一致的浅色底 -->
+    <style name="AppTheme.NoActionBar" parent="AppTheme.NoActionBar.Base">
+        <item name="android:navigationBarColor">@color/appBackground</item>
+    </style>
+</resources>

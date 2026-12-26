@@ -1,0 +1,24 @@
+{
+  "appId": "com.lonelycity.duoweb",
+  "appName": "多分宝学情",
+  "webDir": "app",
+  "backgroundColor": "#f3f5fb",
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true,
+    "allowNavigation": [
+      "127.0.0.1",
+      "localhost"
+    ]
+  },
+  "plugins": {
+    "CapacitorNodeJS": {
+      "nodeDir": "nodejs",
+      "startMode": "auto"
+    },
+    "SystemBars": {
+      "insetsHandling": "native",
+      "style": "LIGHT"
+    }
+  }
+}

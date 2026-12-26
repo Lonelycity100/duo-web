@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <title>多分宝 · 学情分析面板</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div id="app">
+    <div class="app-shell">
+        <header class="topbar">
+            <div class="brand-row compact">
+                <div class="logo">多</div>
+                <div class="brand-text"><b>多分宝</b><span>学情分析面板</span></div>
+            </div>
+            <div class="topbar-right">
+                <span id="loginBadge" class="login-badge">未登录</span>
+                <div id="studentChip" class="student-chip hidden"></div>
+                <button id="logoutBtn" class="ghost-btn hidden" type="button">退出</button>
+            </div>
+        </header>
+
+        <section id="loginView" class="login-view" aria-label="家长登录">
+            <div class="login-shell">
+                <div class="login-orb orb-a"></div>
+                <div class="login-orb orb-b"></div>
+                <div class="login-card">
+                    <h1>把每一次考试<br>看得更清楚</h1>
+                    <p class="login-sub">成绩、排名、趋势与分数分布，一个页面汇总。</p>
+                    <form id="loginForm" autocomplete="on">
+                        <label class="field">
+                            <span>家长手机号</span>
+                            <input id="loginName" name="loginName" type="tel" inputmode="numeric" autocomplete="username" placeholder="请输入家长手机号" required>
+                        </label>
+                        <label class="field">
+                            <span>密码</span>
+                            <input id="password" name="password" type="password" autocomplete="current-password" placeholder="请输入密码" required>
+                        </label>
+                        <button id="loginBtn" class="primary-btn" type="submit">
+                            <span>登录并读取数据</span>
+                            <i class="spinner hidden"></i>
+                        </button>
+                        <p id="loginError" class="form-error hidden"></p>
+                    </form>
+                    <p class="privacy">账号密码只用于向爱多分发起登录，不会保存在本地。数据仅通过本地服务读取和展示。</p>
+                    <div id="phoneAccess" class="phone-access hidden">
+                        <div id="phoneQr" class="phone-qr" aria-hidden="true"></div>
+                        <div class="phone-copy">
+                            <b>手机访问</b>
+                            <span>手机与电脑连同一个 Wi-Fi，扫码打开</span>
+                            <div class="phone-url"><code id="phoneUrl"></code><button id="phoneCopy" class="mini-btn" type="button">复制</button></div>
+                            <select id="phoneUrlSelect" class="phone-select hidden" aria-label="选择手机访问地址"></select>
+                        </div>
+                    </div>
+                    <div class="login-foot" id="loginScope">本地工具 · 数据仅在本地服务中处理</div>
+                </div>
+                <div class="login-aside">
+                    <div class="aside-tag">多分宝报告数据</div>
+                    <h2>一次考试，<br>不止一个分数。</h2>
+                    <ul>
+                        <li><b>班级 / 年级排名</b><span>均分、最高分、超过同学比例</span></li>
+                        <li><b>10 次考试趋势</b><span>排名变化与总分走势</span></li>
+                        <li><b>学科与分数分布</b><span>得分率较上次、单科详情、分数段</span></li>
+                        <li><b>原始接口数据</b><span>接口状态与完整 JSON 导出</span></li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <div id="mainView" class="hidden">
+            <div class="controlbar">
+                <div id="childPicker" class="child-picker"></div>
+                <div class="control-right">
+                    <label class="exam-picker">
+                        <span>考试</span>
+                        <select id="examSelect"></select>
+                    </label>
+                    <button id="refreshBtn" class="ghost-btn" type="button">刷新</button>
+                </div>
+            </div>
+
+            <main class="content">
+                <div id="globalLoading" class="global-loading hidden">
+                    <i class="spinner"></i>
+                    <span>正在读取考试数据…</span>
+                </div>
+                <div id="loadError" class="alert hidden"></div>
+                <section id="heroSection"></section>
+
+                <nav class="tabs" id="tabs" role="tablist" aria-label="报告栏目">
+                    <button class="tab active" type="button" role="tab" id="tab-overview" aria-controls="tabContent" aria-selected="true" data-tab="overview">总览</button>
+                    <button class="tab" type="button" role="tab" id="tab-subjects" aria-controls="tabContent" aria-selected="false" tabindex="-1" data-tab="subjects">学科成绩</button>
+                    <button class="tab" type="button" role="tab" id="tab-trend" aria-controls="tabContent" aria-selected="false" tabindex="-1" data-tab="trend">排名趋势</button>
+                    <button class="tab" type="button" role="tab" id="tab-distribution" aria-controls="tabContent" aria-selected="false" tabindex="-1" data-tab="distribution">成绩分布</button>
+                    <button class="tab" type="button" role="tab" id="tab-raw" aria-controls="tabContent" aria-selected="false" tabindex="-1" data-tab="raw">接口数据</button>
+                </nav>
+
+                <section id="tabContent" class="tab-content" role="tabpanel" aria-labelledby="tab-overview"></section>
+            </main>
+        </div>
+
+        <footer class="foot">数据来源：爱多分家长端报告接口 · 本页面仅用于个人成绩整理</footer>
+    </div>
+
+    <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <div class="modal-backdrop" data-close="1"></div>
+        <div class="modal-card">
+            <div class="modal-head">
+                <h3 id="modalTitle"></h3>
+                <button id="modalClose" class="icon-btn" type="button" aria-label="关闭">×</button>
+            </div>
+            <div id="modalBody" class="modal-body"></div>
+        </div>
+    </div>
+    <div id="toast" class="toast hidden" role="status"></div>
+</div>
+<script src="/qrcode.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>
