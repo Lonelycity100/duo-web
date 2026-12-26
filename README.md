@@ -59,7 +59,7 @@ git push -u origin HEAD:main
 
 2. 推送后自动触发 `Build Android APK`；也可以在仓库的 **Actions → Build Android APK → Run workflow** 手动触发。
 3. 等待构建完成，在该次运行页面底部 **Artifacts** 下载 `duo-web-android-debug`（zip），解压得到 `duo-web-android-debug.apk`。
-4. 把 APK 发送到手机安装（需允许「安装未知来源应用」）。这是 debug 签名包，适合自用；后续更新直接覆盖安装即可。
+4. 把 APK 发送到手机安装（需允许「安装未知来源应用」）。这是 debug 签名包，适合自用；云端每次构建会重新生成调试签名，安装新构建的包前需先卸载旧版本（应用卸载后会清空本地保存的孩子/考试选择，需重新登录）。
 
 工作流会安装 Node.js 22、JDK 21、Android SDK（platform 36、build-tools 35/36、NDK 27.0.12077973、CMake 3.22.1），执行 `npm ci` 与 `npm run build:apk -- --no-daemon`，并把 APK 作为 artifact 上传（保留 30 天）。`node_modules/`、`app/`、`android/app/build/` 等生成目录已在 `.gitignore` 中排除，需要提交的是 `android/` 工程本身（含 Gradle wrapper）。
 
@@ -101,7 +101,7 @@ npm run build:apk
 
 - Capacitor-NodeJS 目前为 `v1.0.0-beta.10`，其底层 nodejs-mobile 停留在已停止维护的 Node.js 18.20.4（2025 年中已 EOL）；插件作者已不推荐新项目使用并建议迁移 Tauri。本项目因 `server.js` 只依赖 Node 内置模块且需要沿用现有后端而采用该方案；如遇插件或运行时问题，可考虑后续替换为 Tauri 或原生 Java 后端。
 - 内置 Node 的根证书库较旧；已确认爱多分当前证书链根为 DigiCert Global Root G2（有效期至 2038 年）。若将来上游更换根证书，可能需要升级插件版本。
-- GitHub Actions 产物为 debug 签名，未做代码混淆与 release 优化；仅适合个人自用安装。
+- GitHub Actions 产物为 debug 签名，未做代码混淆与 release 优化；仅适合个人自用安装。云端每次构建使用临时调试签名，升级新包需先卸载旧版；若需要稳定覆盖升级，可自行生成固定 keystore 并配置签名（不要提交到公开仓库）。
 - 应用被系统回收后重新打开需要重新登录（会话只在内存中）；孩子在应用内保存的当前孩子/考试/标签页会通过本地存储恢复。
 
 ## 使用
