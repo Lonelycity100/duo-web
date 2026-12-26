@@ -82,7 +82,7 @@ npm run build:apk
 - 二维码面板：`/api/network` 在应用模式返回 `app: true`，登录页显示「应用内置服务 · 数据仅在手机本地处理」并隐藏局域网二维码。
 - 导出 JSON：`window.DuoAndroid.saveJson()`（`DuoBridge.java`）。Android 10+ 直接保存到「下载/多分宝破解/」；旧系统或写入失败时回退到系统分享面板。
 - 返回键（`MainActivity.java`）：先关闭已打开的弹窗，其次回退 WebView 历史，否则把应用切到后台（不结束进程，回来仍保留登录状态）。
-- 图标与启动图由 `tools/generate-android-assets.ps1` 生成（品牌渐变 +「多」字标识），已随仓库提交，构建时无需重新生成。
+- 图标与启动图由 `tools/generate-android-assets.py` 生成：以 `tools/icon-source.jpg`（蓝底金色「多」、上升箭头与柱状图）为源图，自动生成各密度圆角/圆形图标、自适应图标前景与启动图，已随仓库提交，构建时无需重新生成。
 - 系统栏：Capacitor 8 内置 `SystemBars` 处理 Android 15/16 的 edge-to-edge 安全区；界面固定为浅色主题。
 
 ### 目录说明
@@ -92,7 +92,7 @@ npm run build:apk
 | `app-src/` | WebView 启动页（`index.html`、`bootstrap.js`）与内置 Node 入口（`nodejs/index.js`） |
 | `tools/prepare-www.mjs` | 生成 `app/`：打包启动脚本、复制 `server.js` 与 `public/` 到 `app/nodejs/` |
 | `tools/build-apk.mjs` | 一键执行生成 `app/` → `cap sync android` → Gradle `assembleDebug` |
-| `tools/generate-android-assets.ps1` | 重新生成 Android 图标与启动图（仅修改品牌图时需要） |
+| `tools/generate-android-assets.py` | 重新生成 Android 图标与启动图（需 Python 3 + Pillow + numpy；源图为 `tools/icon-source.jpg`，仅修改品牌图时需要） |
 | `android/` | Capacitor Android 工程（含 `MainActivity`、`DuoBridge`、资源与 Gradle wrapper） |
 | `capacitor.config.json` | 应用 ID/名称、`webDir: app`、允许导航与插件配置 |
 | `.github/workflows/android-apk.yml` | GitHub Actions 云构建 APK 工作流 |
