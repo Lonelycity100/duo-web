@@ -5,6 +5,7 @@
 > [!NOTE]
 > 🤖 **AI 生成声明**：本项目全程由 AI 生成（模型：**DeepSeek V4.1 Flash**），包括代码、文档、图标、截图与构建配置。
 
+[![Release v1.0](https://img.shields.io/badge/Release-v1.0-16a34a?logo=github&logoColor=white)](https://github.com/Lonelycity100/duo-web/releases/latest)
 [![Build Android APK](https://github.com/Lonelycity100/duo-web/actions/workflows/android-apk.yml/badge.svg)](https://github.com/Lonelycity100/duo-web/actions/workflows/android-apk.yml)
 ![Node.js 18+](https://img.shields.io/badge/Node.js-18%2B-3c873a?logo=nodejs&logoColor=white)
 ![Android APK](https://img.shields.io/badge/Android-APK-0A4BD8?logo=android&logoColor=white)
@@ -17,13 +18,14 @@
 ### 方式一：电脑浏览器直接用（最快）
 
 1. 安装 [Node.js](https://nodejs.org/) 18 或更高版本。
-2. 启动服务：Windows 直接双击 `start.bat`；也可以用命令行：
+2. 打开 [Releases](https://github.com/Lonelycity100/duo-web/releases/latest)，下载电脑版 `duo-web-v1.0-pc.zip`（含网页本体、启动脚本与使用说明），解压后双击 `start.bat`。
+   - 也可以直接克隆仓库运行（与最新源码同步）：
 
-   ```bash
-   git clone https://github.com/Lonelycity100/duo-web.git
-   cd duo-web
-   node server.js
-   ```
+     ```bash
+     git clone https://github.com/Lonelycity100/duo-web.git
+     cd duo-web
+     node server.js
+     ```
 
 3. 浏览器打开 <http://127.0.0.1:8790>（通常会自动打开），输入爱多分家长端手机号和密码，点击「登录并读取数据」。
 
@@ -31,11 +33,10 @@
 
 ### 方式二：手机安装独立 APK（无需电脑）
 
-1. 打开 [Actions · Build Android APK](https://github.com/Lonelycity100/duo-web/actions/workflows/android-apk.yml)，点开最新一次带绿色 ✓ 的运行记录（没有可用记录时，点 **Run workflow** 手动构建，约 2 分钟）。
-2. 在该记录页面底部 **Artifacts** 下载 `duo-web-android-debug`（zip），解压得到 `duo-web-android-debug.apk`。
-3. 把 APK 发到手机安装（需允许「安装未知来源应用」），打开 **多分宝破解**，输入手机号和密码即可。安装后不再依赖电脑或同一 Wi-Fi。
+1. 打开 [Releases](https://github.com/Lonelycity100/duo-web/releases/latest)，下载 `duo-web-v1.0-android.apk`。
+2. 把 APK 发到手机安装（需允许「安装未知来源应用」），打开 **多分宝破解**，输入手机号和密码即可。安装后不再依赖电脑或同一 Wi-Fi。
 
-> 提示：下载 Actions 产物需要登录 GitHub 账号，产物保留 30 天；每次云端构建的调试签名不同，安装新包前需先卸载旧版本（重新登录即可）。
+> 提示：Release 中的 APK 与云端构建产物均为调试签名，每次构建签名不同，安装新包前需先卸载旧版本（重新登录即可）。想体验最新提交，也可以从 [Actions · Build Android APK](https://github.com/Lonelycity100/duo-web/actions/workflows/android-apk.yml) 的运行记录底部 **Artifacts** 下载 `duo-web-android-debug`（需登录 GitHub，产物保留 30 天）。
 
 ## 功能亮点
 
