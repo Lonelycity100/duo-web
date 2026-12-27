@@ -71,13 +71,14 @@ jobs:
       - name: Prepare artifact
         run: |
           mkdir -p dist-apk
-          cp android/app/build/outputs/apk/debug/app-debug.apk dist-apk/duo-web-android-debug.apk
+          cp android/app/build/outputs/apk/debug/app-arm64-v8a-debug.apk dist-apk/duo-web-android-arm64-v8a-debug.apk
+          cp android/app/build/outputs/apk/debug/app-armeabi-v7a-debug.apk dist-apk/duo-web-android-armeabi-v7a-debug.apk
           ls -lh dist-apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: duo-web-android-debug
-          path: dist-apk/duo-web-android-debug.apk
+          path: dist-apk/*.apk
           if-no-files-found: error
           retention-days: 30

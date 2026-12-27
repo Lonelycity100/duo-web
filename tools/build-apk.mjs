@@ -28,7 +28,7 @@ runNode(path.join(root, 'tools', 'prepare-www.mjs'), [], root);
 // 2. 同步到 Android 工程
 runNode(path.join(root, 'node_modules', '@capacitor', 'cli', 'bin', 'capacitor'), ['sync', 'android'], root);
 
-// 3. Gradle 构建 debug APK
+// 3. Gradle 构建 debug APK（按 ABI 拆分为 arm64-v8a / armeabi-v7a 两个包）
 const androidDir = path.join(root, 'android');
 const gradleArgs = ['assembleDebug', ...process.argv.slice(2)];
 if (isWin) {
@@ -38,9 +38,15 @@ if (isWin) {
     run('sh', ['gradlew', ...gradleArgs], androidDir);
 }
 
-const apk = path.join(androidDir, 'app', 'build', 'outputs', 'apk', 'debug', 'app-debug.apk');
-if (!fs.existsSync(apk)) {
-    console.error(`未找到 APK：${apk}`);
+const apkDir = path.join(androidDir, 'app', 'build', 'outputs', 'apk', 'debug');
+const apkNames = ['app-arm64-v8a-debug.apk', 'app-armeabi-v7a-debug.apk'];
+const missing = apkNames.filter(name => !fs.existsSync(path.join(apkDir, name)));
+if (missing.length) {
+    console.error(`未找到 APK：${missing.map(name => path.join(apkDir, name)).join('、')}`);
     process.exit(1);
 }
-console.log(`\nAPK 已生成：${apk}`);
+for (const name of apkNames) {
+    const apk = path.join(apkDir, name);
+    const size = (fs.statSync(apk).size / 1024 / 1024).toFixed(1);
+    console.log(`APK 已生成：${apk}（${size} MB）`);
+}
