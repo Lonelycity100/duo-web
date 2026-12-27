@@ -5,7 +5,7 @@
 > [!NOTE]
 > 🤖 **AI 生成声明**：本项目全程由 AI 生成（模型：**DeepSeek V4.1 Flash**），包括代码、文档、图标、截图与构建配置。
 
-[![Release v1.0](https://img.shields.io/badge/Release-v1.0-16a34a?logo=github&logoColor=white)](https://github.com/Lonelycity100/duo-web/releases/latest)
+[![Release v1.1](https://img.shields.io/badge/Release-v1.1-16a34a?logo=github&logoColor=white)](https://github.com/Lonelycity100/duo-web/releases/latest)
 [![Build Android APK](https://github.com/Lonelycity100/duo-web/actions/workflows/android-apk.yml/badge.svg)](https://github.com/Lonelycity100/duo-web/actions/workflows/android-apk.yml)
 ![Node.js 18+](https://img.shields.io/badge/Node.js-18%2B-3c873a?logo=nodejs&logoColor=white)
 ![Android APK](https://img.shields.io/badge/Android-APK-0A4BD8?logo=android&logoColor=white)
@@ -18,7 +18,7 @@
 ### 方式一：电脑浏览器直接用（最快）
 
 1. 安装 [Node.js](https://nodejs.org/) 18 或更高版本。
-2. 打开 [Releases](https://github.com/Lonelycity100/duo-web/releases/latest)，下载电脑版 `duo-web-v1.0-pc.zip`（含网页本体、启动脚本与使用说明），解压后双击 `start.bat`。
+2. 打开 [Releases](https://github.com/Lonelycity100/duo-web/releases/latest)，下载电脑版 `duo-web-v1.1-pc.zip`（含网页本体、启动脚本与使用说明），解压后双击 `start.bat`。
    - 也可以直接克隆仓库运行（与最新源码同步）：
 
      ```bash
@@ -33,10 +33,13 @@
 
 ### 方式二：手机安装独立 APK（无需电脑）
 
-1. 打开 [Releases](https://github.com/Lonelycity100/duo-web/releases/latest)，下载 `duo-web-v1.0-android.apk`。
+1. 打开 [Releases](https://github.com/Lonelycity100/duo-web/releases/latest)，按手机架构二选一下载（各约 23 MB）：
+   - **绝大多数手机**：`duo-web-v1.1-android-arm64-v8a.apk`
+   - **老款 32 位手机**：`duo-web-v1.1-android-armeabi-v7a.apk`
+   - 拿不准就选 `arm64-v8a`（2016 年后的手机基本都是 64 位）。
 2. 把 APK 发到手机安装（需允许「安装未知来源应用」），打开 **多分宝破解**，输入手机号和密码即可。安装后不再依赖电脑或同一 Wi-Fi。
 
-> 提示：Release 中的 APK 与云端构建产物均为调试签名，每次构建签名不同，安装新包前需先卸载旧版本（重新登录即可）。想体验最新提交，也可以从 [Actions · Build Android APK](https://github.com/Lonelycity100/duo-web/actions/workflows/android-apk.yml) 的运行记录底部 **Artifacts** 下载 `duo-web-android-debug`（需登录 GitHub，产物保留 30 天）。
+> 提示：Release 中的 APK 与云端构建产物均为调试签名，每次构建签名不同，安装新包前需先卸载旧版本（重新登录即可，v1.0 升级到 v1.1 也需先卸载）。想体验最新提交，也可以从 [Actions · Build Android APK](https://github.com/Lonelycity100/duo-web/actions/workflows/android-apk.yml) 的运行记录底部 **Artifacts** 下载 `duo-web-android-debug`（zip 内含上述两个 ABI 的 APK，需登录 GitHub，产物保留 30 天）。
 
 ## 功能亮点
 
@@ -46,7 +49,7 @@
 - **最近 10 次排名趋势**：班级 / 年级排名折线，可按科目切换，点数据点查看名次。
 - **总分走势**：按得分率绘制，纵轴自动聚焦分数区间；电脑和手机自适应，手机端完整显示折线与每次考试总分。
 - **成绩分布**：按科目查看本班、本年级各分数段人数，自动高亮「我」所在分数段。
-- **手机独立 APK**：内置 Node 服务与全部看板页面，不需要电脑，也不要求手机和电脑在同一个 Wi-Fi。
+- **手机独立 APK**：内置 Node 服务与全部看板页面，不需要电脑，也不要求手机和电脑在同一个 Wi-Fi；按 ABI 拆包并压缩运行时，单包约 23 MB。
 - **多孩子 / 多考试切换**：顶部一键切换；当前孩子、考试和标签页写入 URL 与本地存储，刷新或重新登录后自动恢复。
 - **接口数据可查可导出**：查看本次调用的每个接口状态、耗时、大小与原始 JSON；一键抓取全部接口数据并下载 JSON。
 - **隐私友好**：账号密码只在本地服务内存中用于登录，不写入磁盘、不写日志。
@@ -96,7 +99,7 @@
 | `start.bat` / `start-phone.bat` | Windows 一键启动（本机 / 局域网手机访问） |
 | `app-src/` | Android WebView 启动页（`index.html`、`bootstrap.js`）与内置 Node 入口（`nodejs/index.js`） |
 | `tools/prepare-www.mjs` | 生成 `app/`：打包启动脚本、复制 `server.js` 与 `public/` 到 `app/nodejs/` |
-| `tools/build-apk.mjs` | 一键执行生成 `app/` → `cap sync android` → Gradle `assembleDebug` |
+| `tools/build-apk.mjs` | 一键执行生成 `app/` → `cap sync android` → Gradle `assembleDebug`（按 ABI 拆出 arm64-v8a / armeabi-v7a 两个 debug APK） |
 | `tools/generate-android-assets.py` | 重新生成 Android 图标、启动图与应用内品牌图标（需 Python 3 + Pillow + numpy；源图为 `tools/icon-source.jpg`） |
 | `android/` | Capacitor Android 工程（含 `MainActivity`、`DuoBridge`、资源与 Gradle wrapper） |
 | `capacitor.config.json` | 应用 ID / 名称、`webDir: app`、允许导航与插件配置 |
@@ -160,7 +163,8 @@
 仓库已包含工作流 `.github/workflows/android-apk.yml`，在 GitHub 的云端机器上完成 Android 编译，本地无需安装 JDK / Android SDK。
 
 - 推送到 `main` / `master` 且涉及 `server.js`、`public/**`、`app-src/**`、`tools/**`、`android/**`、`capacitor.config.json`、`package.json`、`package-lock.json` 或工作流文件时自动触发；也可以在 **Actions → Build Android APK → Run workflow** 手动触发。
-- 工作流会安装 Node.js 22、JDK 21、Android SDK（platform 36、build-tools 35/36、NDK 27.0.12077973、CMake 3.22.1），执行 `npm ci` 与 `npm run build:apk -- --no-daemon`，并把 APK 作为 `duo-web-android-debug` artifact 上传（保留 30 天）。
+- 工作流会安装 Node.js 22、JDK 21、Android SDK（platform 36、build-tools 35/36、NDK 27.0.12077973、CMake 3.22.1），执行 `npm ci` 与 `npm run build:apk -- --no-daemon`，校验两个 ABI 分包的体积、ABI 与 `.so` 压缩状态后，把它们作为 `duo-web-android-debug` artifact 上传（保留 30 天）。
+- 手动触发 `Run workflow` 时可填 `release_tag`（需先在 Releases 页面创建好对应标签的 Release，草稿也可以）：工作流会把两个 APK 以 `duo-web-<tag>-android-arm64-v8a.apk`、`duo-web-<tag>-android-armeabi-v7a.apk` 的名字上传到该 Release。
 - `node_modules/`、`app/`、`android/app/build/` 等生成目录已在 `.gitignore` 中排除，需要提交的是 `android/` 工程本身（含 Gradle wrapper）。
 
 #### 本地构建（可选）
@@ -172,7 +176,15 @@ npm install
 npm run build:apk
 ```
 
-生成路径：`android\app\build\outputs\apk\debug\app-debug.apk`。可追加 Gradle 参数，例如 `npm run build:apk -- --no-daemon`。
+生成路径：`android\app\build\outputs\apk\debug\app-arm64-v8a-debug.apk` 与 `android\app\build\outputs\apk\debug\app-armeabi-v7a-debug.apk`。可追加 Gradle 参数，例如 `npm run build:apk -- --no-daemon`。
+
+#### APK 体积优化
+
+`capacitor-nodejs` 自带 `armeabi-v7a`、`arm64-v8a`、`x86_64`（仅模拟器用）三份约 45–52 MB 的 `libnode.so`，是 APK 体积的主要来源。`android/app/build.gradle` 中做了两项配置，使单包从约 154 MB 降到约 23 MB：
+
+- `splits.abi` 只保留 `arm64-v8a` 与 `armeabi-v7a` 并拆成两个独立 APK（`universalApk false`），去掉 `x86_64`，每个包只带自己那一份 `libnode.so`。
+- `packaging.jniLibs.useLegacyPackaging = true` 让 `.so` 压缩存入 APK（`libnode.so` 压缩率约 31%），安装时由系统解压到 `nativeLibraryDir`；插件通过 `System.loadLibrary("native-lib")` / `System.loadLibrary("node")` 加载，不受影响。
+- 代价：`.so` 解压后手机实际占用会比安装包大（arm64-v8a 安装后约 70–80 MB，视系统统计口径而定），安装/首次启动略慢，换取传输与下载体积大幅减小。
 
 #### Android 端适配
 
@@ -202,6 +214,6 @@ npm run build:apk
 
 - Capacitor-NodeJS 目前为 `v1.0.0-beta.10`，其底层 nodejs-mobile 停留在已停止维护的 Node.js 18.20.4（2025 年中已 EOL）；插件作者已不推荐新项目使用并建议迁移 Tauri。本项目因 `server.js` 只依赖 Node 内置模块且需要沿用现有后端而采用该方案；如遇插件或运行时问题，可考虑后续替换为 Tauri 或原生 Java 后端。
 - 内置 Node 的根证书库较旧；已确认爱多分当前证书链根为 DigiCert Global Root G2（有效期至 2038 年）。若将来上游更换根证书，可能需要升级插件版本。
-- GitHub Actions 产物为 debug 签名，未做代码混淆与 release 优化；仅适合个人自用安装。云端每次构建使用临时调试签名，升级新包需先卸载旧版；若需要稳定覆盖升级，可自行生成固定 keystore 并配置签名（不要提交到公开仓库）。
+- GitHub Actions 产物为 debug 签名，未做代码混淆与 release 优化；仅适合个人自用安装。云端每次构建使用临时调试签名，升级新包需先卸载旧版（v1.0 升级到按 ABI 拆包的 v1.1 也需要先卸载）；若需要稳定覆盖升级，可自行生成固定 keystore 并配置签名（不要提交到公开仓库）。
 - 应用被系统回收后重新打开需要重新登录（会话只在内存中）；孩子在应用内保存的当前孩子 / 考试 / 标签页会通过本地存储恢复。
 - 若登录失效，页面会回到登录界面，当前 URL 和本地记录仍保留；重新登录后自动回到原孩子、考试和标签页。

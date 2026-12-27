@@ -2,6 +2,12 @@ name: Build Android APK
 
 on:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: '上传 APK 到该 Release 标签（需先创建 Release；留空只构建并上传 Actions 产物）'
+        required: false
+        type: string
+        default: ''
   push:
     branches:
       - main
@@ -18,7 +24,7 @@ on:
       - '.github/workflows/android-apk.yml'
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-apk:
@@ -68,12 +74,45 @@ jobs:
       - name: Build debug APK
         run: npm run build:apk -- --no-daemon
 
+      - name: Inspect APKs
+        run: |
+          python3 - <<'PY'
+          import glob, hashlib, os, zipfile
+
+          expected = {
+              'app-arm64-v8a-debug.apk': 'arm64-v8a',
+              'app-armeabi-v7a-debug.apk': 'armeabi-v7a',
+          }
+          paths = {os.path.basename(p): p for p in glob.glob('android/app/build/outputs/apk/debug/app-*-debug.apk')}
+          assert set(paths) == set(expected), f'unexpected APK outputs: {sorted(paths)}'
+          for name, abi in expected.items():
+              p = paths[name]
+              size = os.path.getsize(p)
+              sha = hashlib.sha256(open(p, 'rb').read()).hexdigest()
+              print(f'=== {name}: {size/1048576:.2f} MiB ({size} bytes), sha256={sha} ===')
+              with zipfile.ZipFile(p) as zf:
+                  assert zf.testzip() is None, f'{name} is corrupt'
+                  libs = [i for i in zf.infolist() if i.filename.startswith('lib/')]
+                  abis = sorted({i.filename.split('/')[1] for i in libs})
+                  print('ABIs:', abis)
+                  assert abis == [abi], f'{name} contains unexpected ABIs: {abis}'
+                  for i in sorted(libs, key=lambda x: -x.compress_size):
+                      print(f'  {i.filename}: raw {i.file_size/1048576:.2f} MiB -> stored {i.compress_size/1048576:.2f} MiB (compressed={i.compress_type != zipfile.ZIP_STORED})')
+                  node = next(i for i in libs if i.filename.endswith('/libnode.so'))
+                  assert node.compress_type != zipfile.ZIP_STORED and node.compress_size < node.file_size * 0.5, 'libnode.so is not compressed'
+                  names = set(zf.namelist())
+                  for needed in ['classes.dex', 'assets/public/index.html', 'assets/public/nodejs/server.js']:
+                      assert needed in names, f'{name} missing {needed}'
+          print('APK inspection passed.')
+          PY
+
       - name: Prepare artifact
         run: |
           mkdir -p dist-apk
           cp android/app/build/outputs/apk/debug/app-arm64-v8a-debug.apk dist-apk/duo-web-android-arm64-v8a-debug.apk
           cp android/app/build/outputs/apk/debug/app-armeabi-v7a-debug.apk dist-apk/duo-web-android-armeabi-v7a-debug.apk
           ls -lh dist-apk
+          sha256sum dist-apk/*.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
@@ -82,3 +121,41 @@ jobs:
           path: dist-apk/*.apk
           if-no-files-found: error
           retention-days: 30
+
+      - name: Upload APKs to Release
+        if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.release_tag != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          mkdir -p release-apk
+          for abi in arm64-v8a armeabi-v7a; do
+            cp "dist-apk/duo-web-android-${abi}-debug.apk" "release-apk/duo-web-${RELEASE_TAG}-android-${abi}.apk"
+          done
+          sha256sum release-apk/*.apk
+          release_id=$(gh api "repos/${GITHUB_REPOSITORY}/releases" --paginate --jq ".[] | select(.tag_name == \"${RELEASE_TAG}\") | .id" | head -n 1)
+          if [ -z "${release_id}" ]; then
+            echo "找不到 Release：${RELEASE_TAG}（请先创建 Release）" >&2
+            exit 1
+          fi
+          echo "Release ID: ${release_id}"
+          for file in release-apk/*.apk; do
+            name=$(basename "$file")
+            asset_ids=$(gh api "repos/${GITHUB_REPOSITORY}/releases/${release_id}/assets" --paginate --jq ".[] | select(.name == \"${name}\") | .id")
+            for asset_id in ${asset_ids}; do
+              gh api -X DELETE "repos/${GITHUB_REPOSITORY}/releases/assets/${asset_id}"
+            done
+            curl -sS --fail-with-body -X POST \
+              -H "Authorization: Bearer ${GH_TOKEN}" \
+              -H "Accept: application/vnd.github+json" \
+              -H "Content-Type: application/octet-stream" \
+              --data-binary @"${file}" \
+              "https://uploads.github.com/repos/${GITHUB_REPOSITORY}/releases/${release_id}/assets?name=${name}" > upload-response.json
+            python3 - <<'PY'
+          import json
+          d = json.load(open('upload-response.json', encoding='utf-8'))
+          print('uploaded:', d.get('name'), d.get('size'), d.get('digest'))
+          assert d.get('state') == 'uploaded' and d.get('size') and d.get('digest'), f'upload failed: {d}'
+          PY
+          done
