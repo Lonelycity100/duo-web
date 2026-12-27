@@ -2,9 +2,13 @@
 
 > 把爱多分家长端的考试报告，变成一页看清 **成绩、排名、趋势和分数分布** 的学情看板。浏览器打开即用，也能装成独立的 Android APK。
 
+> [!NOTE]
+> 🤖 **AI 生成声明**：本项目全程由 AI 生成（模型：**DeepSeek V4.1 Flash**），包括代码、文档、图标、截图与构建配置。
+
 [![Build Android APK](https://github.com/Lonelycity100/duo-web/actions/workflows/android-apk.yml/badge.svg)](https://github.com/Lonelycity100/duo-web/actions/workflows/android-apk.yml)
 ![Node.js 18+](https://img.shields.io/badge/Node.js-18%2B-3c873a?logo=nodejs&logoColor=white)
 ![Android APK](https://img.shields.io/badge/Android-APK-0A4BD8?logo=android&logoColor=white)
+![AI Generated](https://img.shields.io/badge/AI%20Generated-DeepSeek%20V4.1%20Flash-7c3aed)
 
 ![多分宝破解 · 学情分析面板预览](docs/social-preview.png)
 
