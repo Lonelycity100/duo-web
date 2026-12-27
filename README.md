@@ -5,7 +5,6 @@
 [![Build Android APK](https://github.com/Lonelycity100/duo-web/actions/workflows/android-apk.yml/badge.svg)](https://github.com/Lonelycity100/duo-web/actions/workflows/android-apk.yml)
 ![Node.js 18+](https://img.shields.io/badge/Node.js-18%2B-3c873a?logo=nodejs&logoColor=white)
 ![Android APK](https://img.shields.io/badge/Android-APK-0A4BD8?logo=android&logoColor=white)
-![No npm install](https://img.shields.io/badge/npm%20install-不需要-0A4BD8)
 
 ![多分宝破解 · 学情分析面板预览](docs/social-preview.png)
 
@@ -13,7 +12,7 @@
 
 ### 方式一：电脑浏览器直接用（最快）
 
-1. 安装 [Node.js](https://nodejs.org/) 18 或更高版本（本地 Web 版无需 `npm install`）。
+1. 安装 [Node.js](https://nodejs.org/) 18 或更高版本。
 2. 启动服务：Windows 直接双击 `start.bat`；也可以用命令行：
 
    ```bash
