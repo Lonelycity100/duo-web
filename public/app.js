@@ -39,6 +39,17 @@ const state = {
 };
 
 let modalReturnFocus = null;
+let modalLocked = false;
+
+const DISCLAIMER_KEY = 'duo-web:disclaimer:v1';
+const DISCLAIMER_VERSION = '2026-12-31-v1';
+const DISCLAIMER_ITEMS = [
+    '本项目（多分宝破解 / duo-web）是个人学习与技术研究用途的第三方非官方工具，与爱多分、多分宝及其关联方无任何关系，也未获其授权或认可。',
+    '本项目全程由 AI 生成（模型：DeepSeek V4.1 Flash），可能存在缺陷或与平台实际情况不一致之处，请自行评估并承担使用风险。',
+    '数据来自爱多分家长端报告接口，仅供查看本人或已获授权孩子的成绩，请勿传播他人成绩、用于商业用途或任何违法用途；数据及相关权利归原平台所有。',
+    '账号和密码仅保存在本机内存会话中，用于向爱多分发起登录，不写入磁盘或日志；请勿在公共设备或公共 Wi-Fi 下使用。',
+    '因使用或无法使用本工具产生的任何直接或间接损失，作者不承担责任；如相关方认为本项目侵权，请联系处理，将及时调整或下架。',
+];
 
 const API_LABELS = {
     subjects: '科目列表',
@@ -293,6 +304,13 @@ function bindGlobalEvents() {
     $('#modalBody').addEventListener('click', handleModalClick);
     $('#phoneUrlSelect').addEventListener('change', event => updatePhoneUrl(event.target.value));
     $('#phoneCopy').addEventListener('click', copyPhoneUrl);
+    document.addEventListener('click', event => {
+        const trigger = event.target.closest('[data-open-disclaimer]');
+        if (trigger) {
+            event.preventDefault();
+            showDisclaimer(false);
+        }
+    });
     document.addEventListener('keydown', event => {
         if (event.key === 'Escape') {
             closeModal();
@@ -495,6 +513,7 @@ async function restoreWorkspace() {
 
 async function boot() {
     bindGlobalEvents();
+    maybeShowDisclaimer();
     await loadNetworkInfo();
     state.tab = preferredSelection().tab;
     try {
@@ -535,6 +554,7 @@ function showLogin(message = '') {
     }
     window.scrollTo(0, 0);
     setTimeout(() => {
+        if (!$('#modal').classList.contains('hidden')) return;
         const input = $('#loginName');
         if (input && !input.value) input.focus();
     }, 60);
@@ -1874,22 +1894,32 @@ function downloadExport() {
 
 function openModal(title, html, options = {}) {
     modalReturnFocus = document.activeElement;
+    modalLocked = Boolean(options.locked);
     $('#modalTitle').textContent = title;
     $('#modalBody').innerHTML = html;
     $('#modal').classList.remove('hidden');
+    $('#modal').classList.toggle('locked', modalLocked);
+    $('#modalClose').classList.toggle('hidden', modalLocked);
     document.body.style.overflow = 'hidden';
     if (options.wide) $('#modal .modal-card').style.width = 'min(1120px, 100%)';
+    else if (options.compact) $('#modal .modal-card').style.width = 'min(620px, 100%)';
     else $('#modal .modal-card').style.width = '';
     setTimeout(() => {
-        const close = $('#modalClose');
-        if (close) close.focus();
+        const target = modalLocked
+            ? ($('#modalBody [data-autofocus]') || $('#modalBody button'))
+            : $('#modalClose');
+        if (target) target.focus();
     }, 0);
 }
 
-function closeModal() {
+function closeModal(force = false) {
     const modal = $('#modal');
     if (modal.classList.contains('hidden')) return;
+    if (modalLocked && !force) return;
     modal.classList.add('hidden');
+    modal.classList.remove('locked');
+    $('#modalClose').classList.remove('hidden');
+    modalLocked = false;
     $('#modalBody').innerHTML = '';
     document.body.style.overflow = '';
     state.modalJson = null;
@@ -1897,6 +1927,49 @@ function closeModal() {
         modalReturnFocus.focus();
     }
     modalReturnFocus = null;
+}
+
+function disclaimerAccepted() {
+    try {
+        return localStorage.getItem(DISCLAIMER_KEY) === DISCLAIMER_VERSION;
+    } catch {
+        return false;
+    }
+}
+
+function renderDisclaimerHtml(requireConsent) {
+    const items = DISCLAIMER_ITEMS.map(item => `<li>${item}</li>`).join('');
+    const action = requireConsent
+        ? `<p class="disclaimer-note">点击下方按钮即表示你已阅读、理解并同意以上内容。</p>
+           <div class="disclaimer-actions"><button class="primary-btn disclaimer-agree" type="button" data-action="accept-disclaimer" data-autofocus>我已阅读并同意</button></div>`
+        : `<div class="disclaimer-actions"><button class="mini-btn" type="button" data-action="close-disclaimer">关闭</button></div>`;
+    return `<div class="disclaimer-body">
+        <p class="disclaimer-lead">欢迎使用多分宝破解（duo-web），请先阅读以下内容：</p>
+        <ul>${items}</ul>
+        ${action}
+    </div>`;
+}
+
+function showDisclaimer(requireConsent) {
+    openModal('免责声明与使用须知', renderDisclaimerHtml(requireConsent), {
+        locked: requireConsent,
+        compact: true,
+    });
+}
+
+function maybeShowDisclaimer() {
+    if (!disclaimerAccepted()) showDisclaimer(true);
+}
+
+function acceptDisclaimer() {
+    try {
+        localStorage.setItem(DISCLAIMER_KEY, DISCLAIMER_VERSION);
+    } catch {
+        // 隐私模式下无法持久化时，本次会话仍然可以继续使用
+    }
+    closeModal(true);
+    const input = $('#loginName');
+    if (input && !input.value && !$('#loginView').classList.contains('hidden')) input.focus();
 }
 
 function openJsonModal(title, data) {
@@ -1921,6 +1994,8 @@ function handleModalClick(event) {
     const button = event.target.closest('[data-action]');
     if (!button) return;
     if (button.dataset.action === 'copy-modal-json') copyModalJson();
+    else if (button.dataset.action === 'accept-disclaimer') acceptDisclaimer();
+    else if (button.dataset.action === 'close-disclaimer') closeModal();
 }
 
 /* ---------------- 交互 ---------------- */
@@ -2018,7 +2093,7 @@ function showToast(message, type = '') {
 window.__duoBack = function () {
     const modal = $('#modal');
     if (modal && !modal.classList.contains('hidden')) {
-        closeModal();
+        if (!modalLocked) closeModal();
         return true;
     }
     return false;

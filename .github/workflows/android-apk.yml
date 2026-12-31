@@ -33,6 +33,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # 需要完整历史以用提交数生成单调递增的 versionCode
+          fetch-depth: 0
 
       - name: Set up Node.js 22
         uses: actions/setup-node@v4
@@ -71,7 +74,32 @@ jobs:
       - name: Install npm dependencies
         run: npm ci
 
-      - name: Build debug APK
+      - name: Resolve version and decode keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::缺少仓库 Secret：${name}"
+              exit 1
+            fi
+          done
+          echo "DUO_VERSION_CODE=$((2000 + $(git rev-list --count HEAD)))" >> "$GITHUB_ENV"
+          echo "DUO_VERSION_NAME=1.2" >> "$GITHUB_ENV"
+          KEYSTORE_PATH="$RUNNER_TEMP/duo-release.p12"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$KEYSTORE_PATH"
+          chmod 600 "$KEYSTORE_PATH"
+          echo "DUO_KEYSTORE_FILE=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+
+      - name: Build debug APKs (stable-signed)
+        env:
+          DUO_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          DUO_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          DUO_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: npm run build:apk -- --no-daemon
 
       - name: Inspect APKs
@@ -103,8 +131,27 @@ jobs:
                   names = set(zf.namelist())
                   for needed in ['classes.dex', 'assets/public/index.html', 'assets/public/nodejs/server.js']:
                       assert needed in names, f'{name} missing {needed}'
+                  page = zf.read('assets/public/nodejs/public/index.html').decode('utf-8')
+                  script = zf.read('assets/public/nodejs/public/app.js').decode('utf-8')
+                  assert 'data-open-disclaimer' in page, f'{name} missing disclaimer entry'
+                  assert '免责声明与使用须知' in script and 'duo-web:disclaimer:v1' in script, f'{name} missing disclaimer modal'
           print('APK inspection passed.')
           PY
+
+      - name: Verify APK signatures and manifest
+        run: |
+          set -euo pipefail
+          APKSIGNER="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          AAPT="$ANDROID_HOME/build-tools/36.0.0/aapt"
+          if [ ! -x "$APKSIGNER" ]; then
+            APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)"
+            AAPT="$(dirname "$APKSIGNER")/aapt"
+          fi
+          for apk in android/app/build/outputs/apk/debug/app-*-debug.apk; do
+            echo "=== $(basename "$apk") ==="
+            "$APKSIGNER" verify --verbose --print-certs "$apk"
+            "$AAPT" dump badging "$apk" | grep -E "^(package:|application-label:)" || true
+          done
 
       - name: Prepare artifact
         run: |

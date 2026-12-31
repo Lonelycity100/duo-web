@@ -1,5 +1,13 @@
 apply plugin: 'com.android.application'
 
+def duoKeystorePath = System.getenv("DUO_KEYSTORE_FILE")
+def duoKeystorePassword = System.getenv("DUO_KEYSTORE_PASSWORD")
+def duoKeyAlias = System.getenv("DUO_KEY_ALIAS")
+def duoKeyPassword = System.getenv("DUO_KEY_PASSWORD")
+def hasDuoSigning = duoKeystorePath && file(duoKeystorePath).exists() && duoKeystorePassword && duoKeyAlias && duoKeyPassword
+def duoVersionCode = (System.getenv("DUO_VERSION_CODE") ?: "3").toInteger()
+def duoVersionName = System.getenv("DUO_VERSION_NAME") ?: "1.2"
+
 android {
     namespace = "com.lonelycity.duoweb"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -7,8 +15,8 @@ android {
         applicationId "com.lonelycity.duoweb"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 2
-        versionName "1.1"
+        versionCode duoVersionCode
+        versionName duoVersionName
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -32,8 +40,24 @@ android {
             useLegacyPackaging = true
         }
     }
+    // 固定签名：GitHub Actions 注入 keystore 环境变量后，debug 变体也使用同一把密钥签名，
+    // 使后续版本可以直接覆盖安装、保留本地数据；本地未配置环境变量时回退 Android 默认 debug 签名。
+    signingConfigs {
+        stable {
+            if (hasDuoSigning) {
+                storeFile file(duoKeystorePath)
+                storePassword duoKeystorePassword
+                keyAlias duoKeyAlias
+                keyPassword duoKeyPassword
+            }
+        }
+    }
     buildTypes {
+        debug {
+            if (hasDuoSigning) signingConfig signingConfigs.stable
+        }
         release {
+            if (hasDuoSigning) signingConfig signingConfigs.stable
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
