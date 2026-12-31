@@ -18,8 +18,9 @@
 ### 方式一：电脑浏览器直接用（最快）
 
 1. 安装 [Node.js](https://nodejs.org/) 18 或更高版本。
-2. 打开 [Releases](https://github.com/Lonelycity100/duo-web/releases/latest)，下载电脑版 `duo-web-v1.2-pc.zip`（含网页本体、启动脚本与使用说明），解压后双击 `start.bat`。
-   - 也可以直接克隆仓库运行（与最新源码同步）：
+2. 获取代码（二选一）：
+   - **下载压缩包**：打开 [Releases](https://github.com/Lonelycity100/duo-web/releases/latest)，下载电脑版 `duo-web-v1.2-pc.zip`（含网页本体、启动脚本与使用说明），解压后双击 `start.bat`。
+   - **或直接 git clone 运行**（与最新源码同步，无需 `npm install`）：
 
      ```bash
      git clone https://github.com/Lonelycity100/duo-web.git
